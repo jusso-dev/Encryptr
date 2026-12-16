@@ -11,7 +11,6 @@
 
 use anyhow::{anyhow, bail, Result};
 use hkdf::Hkdf;
-use rand::rngs::OsRng;
 use sha2::Sha256;
 use x25519_dalek::{EphemeralSecret, PublicKey};
 use zeroize::Zeroizing;
@@ -37,7 +36,7 @@ impl Default for Handshake {
 
 impl Handshake {
     pub fn new() -> Self {
-        let secret = EphemeralSecret::random_from_rng(OsRng);
+        let secret = EphemeralSecret::random();
         let public = PublicKey::from(&secret);
         Self { secret, public }
     }
@@ -196,7 +195,7 @@ mod tests {
         let server = Handshake::new();
         let server_public = server.public_key_bytes();
 
-        let client_secret = EphemeralSecret::random_from_rng(OsRng);
+        let client_secret = EphemeralSecret::random();
         let client_public = PublicKey::from(&client_secret);
 
         let server_session = server.complete(client_public.as_bytes()).unwrap();

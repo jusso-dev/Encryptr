@@ -382,7 +382,7 @@ async fn public_key_upload_and_validation() {
     let (access, _) = register_and_login(&base, &client).await;
 
     let signing = ed25519_dalek_test_key();
-    let x25519_secret = x25519_dalek::StaticSecret::random_from_rng(rand::rngs::OsRng);
+    let x25519_secret = x25519_dalek::StaticSecret::random();
     let x25519_public = x25519_dalek::PublicKey::from(&x25519_secret);
 
     let response = client
@@ -427,7 +427,12 @@ async fn public_key_upload_and_validation() {
 fn ed25519_dalek_test_key() -> [u8; 32] {
     use ed25519_dalek::SigningKey;
     use rand::rngs::OsRng;
-    SigningKey::generate(&mut OsRng).verifying_key().to_bytes()
+    {
+        use rand::RngCore;
+        let mut seed = [0u8; 32];
+        OsRng.fill_bytes(&mut seed);
+        SigningKey::from_bytes(&seed).verifying_key().to_bytes()
+    }
 }
 
 /// Full encrypted streaming round trip over the real WebSocket endpoint:
@@ -455,7 +460,7 @@ async fn websocket_encrypted_streaming() {
     let server_public = B64.decode(hello["public_key"].as_str().unwrap()).unwrap();
 
     // 2. client_hello + key agreement
-    let client_secret = x25519_dalek::EphemeralSecret::random_from_rng(rand::rngs::OsRng);
+    let client_secret = x25519_dalek::EphemeralSecret::random();
     let client_public = x25519_dalek::PublicKey::from(&client_secret);
     socket
         .send(WsMessage::Text(
