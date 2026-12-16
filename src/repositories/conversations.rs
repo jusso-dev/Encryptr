@@ -3,19 +3,17 @@ use uuid::Uuid;
 
 use crate::domain::models::Conversation;
 
-const COLUMNS: &str = "id, user_id, title, model, created_at, updated_at, deleted_at";
-
 pub async fn insert(
     pool: &PgPool,
     user_id: Uuid,
     title: &str,
     model: Option<&str>,
 ) -> Result<Conversation, sqlx::Error> {
-    sqlx::query_as::<_, Conversation>(&format!(
+    sqlx::query_as::<_, Conversation>(
         "INSERT INTO conversations (user_id, title, model)
          VALUES ($1, $2, $3)
-         RETURNING {COLUMNS}"
-    ))
+         RETURNING id, user_id, title, model, created_at, updated_at, deleted_at",
+    )
     .bind(user_id)
     .bind(title)
     .bind(model)
@@ -24,11 +22,11 @@ pub async fn insert(
 }
 
 pub async fn list_for_user(pool: &PgPool, user_id: Uuid) -> Result<Vec<Conversation>, sqlx::Error> {
-    sqlx::query_as::<_, Conversation>(&format!(
-        "SELECT {COLUMNS} FROM conversations
+    sqlx::query_as::<_, Conversation>(
+        "SELECT id, user_id, title, model, created_at, updated_at, deleted_at FROM conversations
          WHERE user_id = $1 AND deleted_at IS NULL
-         ORDER BY updated_at DESC"
-    ))
+         ORDER BY updated_at DESC",
+    )
     .bind(user_id)
     .fetch_all(pool)
     .await
@@ -39,10 +37,10 @@ pub async fn find_owned(
     id: Uuid,
     user_id: Uuid,
 ) -> Result<Option<Conversation>, sqlx::Error> {
-    sqlx::query_as::<_, Conversation>(&format!(
-        "SELECT {COLUMNS} FROM conversations
-         WHERE id = $1 AND user_id = $2 AND deleted_at IS NULL"
-    ))
+    sqlx::query_as::<_, Conversation>(
+        "SELECT id, user_id, title, model, created_at, updated_at, deleted_at FROM conversations
+         WHERE id = $1 AND user_id = $2 AND deleted_at IS NULL",
+    )
     .bind(id)
     .bind(user_id)
     .fetch_optional(pool)
@@ -56,14 +54,14 @@ pub async fn update(
     title: Option<&str>,
     model: Option<&str>,
 ) -> Result<Option<Conversation>, sqlx::Error> {
-    sqlx::query_as::<_, Conversation>(&format!(
+    sqlx::query_as::<_, Conversation>(
         "UPDATE conversations
          SET title = COALESCE($3, title),
              model = COALESCE($4, model),
              updated_at = now()
          WHERE id = $1 AND user_id = $2 AND deleted_at IS NULL
-         RETURNING {COLUMNS}"
-    ))
+         RETURNING id, user_id, title, model, created_at, updated_at, deleted_at",
+    )
     .bind(id)
     .bind(user_id)
     .bind(title)

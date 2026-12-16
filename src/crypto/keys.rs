@@ -96,12 +96,14 @@ fn is_small_order_x25519(key: &[u8; 32]) -> bool {
 mod tests {
     use super::*;
     use ed25519_dalek::SigningKey;
-    use rand::rngs::OsRng;
+    use rand::RngCore;
     use x25519_dalek::{PublicKey, StaticSecret};
 
     #[test]
     fn accepts_valid_ed25519_key() {
-        let signing = SigningKey::generate(&mut OsRng);
+        let mut seed = [0u8; 32];
+        rand::rngs::OsRng.fill_bytes(&mut seed);
+        let signing = SigningKey::from_bytes(&seed);
         let bytes = signing.verifying_key().to_bytes();
         assert!(validate_ed25519_public_key(&bytes).is_ok());
     }
@@ -122,7 +124,7 @@ mod tests {
 
     #[test]
     fn accepts_valid_x25519_key() {
-        let secret = StaticSecret::random_from_rng(OsRng);
+        let secret = StaticSecret::random();
         let public = PublicKey::from(&secret);
         assert!(validate_x25519_public_key(public.as_bytes()).is_ok());
     }
